@@ -220,7 +220,7 @@
 
                     <div class="flex items-baseline justify-between gap-2 my-1">
                         <div id="toOutput" class="w-full text-3xl sm:text-4xl font-bold tracking-tight text-ios-blue dark:text-ios-blueDark truncate select-all">
-                            0.453592
+                            0.4536
                         </div>
                         <span id="toSymbolBadge" class="text-base font-medium text-ios-grayTextLight dark:text-ios-grayTextDark shrink-0">kg</span>
                     </div>
@@ -228,7 +228,7 @@
                     <!-- Bottom Formula & Copy Action Bar -->
                     <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                         <span id="formulaHint" class="text-xs text-ios-grayTextLight dark:text-ios-grayTextDark truncate">
-                            1 lb = 0.453592 kg
+                            1 lb = 0.4536 kg
                         </span>
 
                         <button id="copyBtn" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark text-xs font-semibold shrink-0 transition-colors">
@@ -268,303 +268,46 @@
 
     <script>
         /**
-         * Comprehensive Unit Definitions & Conversion Factors
-         * Standard units use a linear multiplier relative to a base unit (`toBase`).
-         * Temperature uses custom conversion functions due to offset scales.
+         * Smart Number Formatting for Readable iOS Display
+         * - Keeps full floating-point math unrounded under the hood
+         * - Default: up to 4 decimal places with trailing zeros trimmed (e.g., 1 lb -> 0.4536 kg)
+         * - Temperature: up to 2 decimal places with trailing zeros trimmed (e.g., 100°F -> 37.78°C)
+         * - Tiny non-zero values (< 0.0001): 4 significant figures (or compact scientific notation < 1e-6)
+         *   so small conversions never round to a misleading 0
          */
-        const CONVERSION_DATA = {
-            weight: {
-                label: 'Weight',
-                defaultFrom: 'lb',
-                defaultTo: 'kg',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 0a3 3 0 100 6 3 3 0 000-6zm-7 9h14l1.5 6h-17L5 15z"/></svg>`,
-                baseUnit: 'g',
-                units: [
-                    { id: 'lb', name: 'Pounds', symbol: 'lb', toBase: 453.59237 },
-                    { id: 'oz', name: 'Ounces', symbol: 'oz', toBase: 28.349523125 },
-                    { id: 'g', name: 'Grams', symbol: 'g', toBase: 1 },
-                    { id: 'kg', name: 'Kilograms', symbol: 'kg', toBase: 1000 },
-                    { id: 'mg', name: 'Milligrams', symbol: 'mg', toBase: 0.001 },
-                    { id: 'ton', name: 'US Tons', symbol: 'ton', toBase: 907184.74 },
-                    { id: 't', name: 'Metric Tonnes', symbol: 't', toBase: 1000000 },
-                    { id: 'st', name: 'Stone', symbol: 'st', toBase: 6350.29318 }
-                ]
-            },
-            length: {
-                label: 'Length',
-                defaultFrom: 'ft',
-                defaultTo: 'm',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M3 12l4-4m-4 4l4 4m14-4l-4-4m4 4l-4 4"/></svg>`,
-                baseUnit: 'm',
-                units: [
-                    { id: 'in', name: 'Inches', symbol: 'in', toBase: 0.0254 },
-                    { id: 'ft', name: 'Feet', symbol: 'ft', toBase: 0.3048 },
-                    { id: 'yd', name: 'Yards', symbol: 'yd', toBase: 0.9144 },
-                    { id: 'mi', name: 'Miles', symbol: 'mi', toBase: 1609.344 },
-                    { id: 'mm', name: 'Millimeters', symbol: 'mm', toBase: 0.001 },
-                    { id: 'cm', name: 'Centimeters', symbol: 'cm', toBase: 0.01 },
-                    { id: 'm', name: 'Meters', symbol: 'm', toBase: 1 },
-                    { id: 'km', name: 'Kilometers', symbol: 'km', toBase: 1000 },
-                    { id: 'nmi', name: 'Nautical Miles', symbol: 'nmi', toBase: 1852 }
-                ]
-            },
-            area: {
-                label: 'Area',
-                defaultFrom: 'sq_ft',
-                defaultTo: 'sq_m',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>`,
-                baseUnit: 'sq_m',
-                units: [
-                    { id: 'sq_in', name: 'Square Inches', symbol: 'sq in', toBase: 0.00064516 },
-                    { id: 'sq_ft', name: 'Square Feet', symbol: 'sq ft', toBase: 0.09290304 },
-                    { id: 'sq_yd', name: 'Square Yards', symbol: 'sq yd', toBase: 0.83612736 },
-                    { id: 'ac', name: 'Acres', symbol: 'ac', toBase: 4046.8564224 },
-                    { id: 'sq_mi', name: 'Square Miles', symbol: 'sq mi', toBase: 2589988.110336 },
-                    { id: 'sq_m', name: 'Square Meters', symbol: 'sq m', toBase: 1 },
-                    { id: 'ha', name: 'Hectares', symbol: 'ha', toBase: 10000 },
-                    { id: 'sq_km', name: 'Square Kilometers', symbol: 'sq km', toBase: 1000000 }
-                ]
-            },
-            speed: {
-                label: 'Speed',
-                defaultFrom: 'mph',
-                defaultTo: 'kmh',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`,
-                baseUnit: 'ms',
-                units: [
-                    { id: 'mph', name: 'Miles per hour', symbol: 'mph', toBase: 0.44704 },
-                    { id: 'kmh', name: 'Kilometers per hour', symbol: 'km/h', toBase: 1 / 3.6 },
-                    { id: 'ms', name: 'Meters per second', symbol: 'm/s', toBase: 1 },
-                    { id: 'fts', name: 'Feet per second', symbol: 'ft/s', toBase: 0.3048 },
-                    { id: 'kn', name: 'Knots', symbol: 'kn', toBase: 1852 / 3600 }
-                ]
-            },
-            temp: {
-                label: 'Temp',
-                defaultFrom: 'f',
-                defaultTo: 'c',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>`,
-                isCustom: true,
-                units: [
-                    { id: 'f', name: 'Fahrenheit', symbol: '°F' },
-                    { id: 'c', name: 'Celsius', symbol: '°C' },
-                    { id: 'k', name: 'Kelvin', symbol: 'K' }
-                ]
-            },
-            volume: {
-                label: 'Volume',
-                defaultFrom: 'gal',
-                defaultTo: 'l',
-                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>`,
-                baseUnit: 'l',
-                units: [
-                    { id: 'tsp', name: 'Teaspoons (US)', symbol: 'tsp', toBase: 0.00492892159375 },
-                    { id: 'tbsp', name: 'Tablespoons (US)', symbol: 'tbsp', toBase: 0.01478676478125 },
-                    { id: 'fl_oz', name: 'Fluid Ounces (US)', symbol: 'fl oz', toBase: 0.0295735295625 },
-                    { id: 'cup', name: 'Cups (US)', symbol: 'cup', toBase: 0.2365882365 },
-                    { id: 'pt', name: 'Pints (US)', symbol: 'pt', toBase: 0.473176473 },
-                    { id: 'qt', name: 'Quarts (US)', symbol: 'qt', toBase: 0.946352946 },
-                    { id: 'gal', name: 'Gallons (US)', symbol: 'gal', toBase: 3.785411784 },
-                    { id: 'ml', name: 'Milliliters', symbol: 'mL', toBase: 0.001 },
-                    { id: 'l', name: 'Liters', symbol: 'L', toBase: 1 },
-                    { id: 'm3', name: 'Cubic Meters', symbol: 'm³', toBase: 1000 }
-                ]
-            }
-        };
-
-        // Application State
-        const state = {
-            category: 'weight',
-            fromUnit: 'lb',
-            toUnit: 'kg',
-            inputValue: '1',
-            swapRotation: 0
-        };
-
-        // DOM Elements
-        const categoryBar = document.getElementById('categoryBar');
-        const fromUnitSelect = document.getElementById('fromUnitSelect');
-        const toUnitSelect = document.getElementById('toUnitSelect');
-        const fromInput = document.getElementById('fromInput');
-        const toOutput = document.getElementById('toOutput');
-        const fromSymbolBadge = document.getElementById('fromSymbolBadge');
-        const toSymbolBadge = document.getElementById('toSymbolBadge');
-        const formulaHint = document.getElementById('formulaHint');
-        const allUnitsList = document.getElementById('allUnitsList');
-        const categoryTitleRef = document.getElementById('categoryTitleRef');
-        const swapBtn = document.getElementById('swapBtn');
-        const swapIcon = document.getElementById('swapIcon');
-        const copyBtn = document.getElementById('copyBtn');
-        const copyIcon = document.getElementById('copyIcon');
-        const checkIcon = document.getElementById('checkIcon');
-        const copyText = document.getElementById('copyText');
-        const clearBtn = document.getElementById('clearBtn');
-        const themeToggle = document.getElementById('themeToggle');
-        const pwaBanner = document.getElementById('pwaBanner');
-        const dismissBannerBtn = document.getElementById('dismissBannerBtn');
-
-        /**
-         * Initialize Theme (Respects OS preference or saved user choice)
-         */
-        function initTheme() {
-            const savedTheme = localStorage.getItem('unitConverterTheme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-        }
-
-        themeToggle.addEventListener('click', () => {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('unitConverterTheme', isDark ? 'dark' : 'light');
-        });
-
-        /**
-         * Initialize PWA Banner state (Hide if already running in standalone mode or dismissed)
-         */
-        function initPwaBanner() {
-            const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-            const isDismissed = localStorage.getItem('unitConverterBannerDismissed') === 'true';
-            
-            if (isStandalone || isDismissed) {
-                pwaBanner.classList.add('hidden');
-            }
-        }
-
-        dismissBannerBtn.addEventListener('click', () => {
-            pwaBanner.classList.add('hidden');
-            localStorage.setItem('unitConverterBannerDismissed', 'true');
-        });
-
-        /**
-         * Render Top Category Pills
-         */
-        function renderCategories() {
-            categoryBar.innerHTML = '';
-            Object.entries(CONVERSION_DATA).forEach(([key, cat]) => {
-                const isActive = state.category === key;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.dataset.category = key;
-                btn.className = `ios-tap snap-start shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all ${
-                    isActive 
-                        ? 'bg-ios-blue dark:bg-ios-blueDark text-white shadow-sm' 
-                        : 'bg-ios-cardLight dark:bg-ios-cardDark text-gray-700 dark:text-gray-300 border border-black/5 dark:border-white/5'
-                }`;
-                btn.innerHTML = `${cat.icon}<span>${cat.label}</span>`;
-                
-                btn.addEventListener('click', () => {
-                    if (state.category !== key) {
-                        selectCategory(key);
-                        // Scroll active pill smoothly into view
-                        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                    }
-                });
-                
-                categoryBar.appendChild(btn);
-            });
-        }
-
-        /**
-         * Switch active category and populate unit dropdowns
-         */
-        function selectCategory(categoryKey) {
-            state.category = categoryKey;
-            const catData = CONVERSION_DATA[categoryKey];
-            state.fromUnit = catData.defaultFrom;
-            state.toUnit = catData.defaultTo;
-            
-            categoryTitleRef.textContent = catData.label;
-            renderCategories();
-            populateDropdowns();
-            updateConversion();
-        }
-
-        /**
-         * Populate From & To <select> elements for the current category
-         */
-        function populateDropdowns() {
-            const units = CONVERSION_DATA[state.category].units;
-            
-            fromUnitSelect.innerHTML = '';
-            toUnitSelect.innerHTML = '';
-
-            units.forEach(unit => {
-                const optFrom = document.createElement('option');
-                optFrom.value = unit.id;
-                optFrom.textContent = `${unit.name} (${unit.symbol})`;
-                if (unit.id === state.fromUnit) optFrom.selected = true;
-                fromUnitSelect.appendChild(optFrom);
-
-                const optTo = document.createElement('option');
-                optTo.value = unit.id;
-                optTo.textContent = `${unit.name} (${unit.symbol})`;
-                if (unit.id === state.toUnit) optTo.selected = true;
-                toUnitSelect.appendChild(optTo);
-            });
-        }
-
-        /**
-         * Core Conversion Math
-         */
-        function convertValue(value, fromId, toId, categoryKey) {
-            if (isNaN(value)) return NaN;
-            if (fromId === toId) return value;
-
-            const catData = CONVERSION_DATA[categoryKey];
-
-            // Temperature special formulas
-            if (catData.isCustom && categoryKey === 'temp') {
-                let celsius;
-                // Convert input to Celsius
-                if (fromId === 'c') celsius = value;
-                else if (fromId === 'f') celsius = (value - 32) * (5 / 9);
-                else if (fromId === 'k') celsius = value - 273.15;
-
-                // Convert Celsius to target
-                if (toId === 'c') return celsius;
-                if (toId === 'f') return (celsius * 9 / 5) + 32;
-                if (toId === 'k') return celsius + 273.15;
-            }
-
-            // Linear conversion via base unit
-            const fromObj = catData.units.find(u => u.id === fromId);
-            const toObj = catData.units.find(u => u.id === toId);
-            if (!fromObj || !toObj) return NaN;
-
-            const valueInBase = value * fromObj.toBase;
-            return valueInBase / toObj.toBase;
-        }
-
-        /**
-         * Clean number formatting for readable iOS display
-         * Avoids floating-point artifacts (like 0.30000000000000004) while preserving precision
-         */
-        function formatNumber(num) {
+        function formatNumber(num, categoryKey = state.category) {
             if (isNaN(num) || !isFinite(num)) return '—';
-            if (num === 0) return '0';
+            if (num === 0 || Object.is(num, -0)) return '0';
 
             const abs = Math.abs(num);
 
-            // Use scientific notation only for extreme values
-            if (abs >= 1e12 || (abs > 0 && abs < 1e-7)) {
-                return num.toExponential(5).replace(/\.?0+e/, 'e');
+            // Extreme values: compact scientific notation with 4 significant figures
+            if (abs >= 1e12 || abs < 1e-6) {
+                return Number(num.toPrecision(4))
+                    .toExponential(3)
+                    .replace(/(\.\d*?[1-9])0+e/, '$1e')
+                    .replace(/\.0+e/, 'e');
             }
 
-            // Determine clean decimal precision based on magnitude
-            let maxDecimals = 6;
-            if (abs >= 1000) maxDecimals = 4;
-            else if (abs >= 100) maxDecimals = 5;
-            else if (abs < 1) maxDecimals = 7;
+            // Tiny non-zero results (< 0.0001): preserve 4 significant figures so values don't display as 0
+            if (abs < 0.0001) {
+                const sigRounded = Number(num.toPrecision(4));
+                return sigRounded.toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 10,
+                    useGrouping: false
+                });
+            }
 
-            // Round to remove IEEE-754 floating point noise, then format with commas
+            // Standard precision: 2 decimal places for Temperature, 4 decimal places for all other units
+            const maxDecimals = categoryKey === 'temp' ? 2 : 4;
             const factor = Math.pow(10, maxDecimals);
-            const rounded = Math.round(num * factor) / factor;
+            const rounded = Math.round((num + Number.EPSILON) * factor) / factor;
+
+            if (rounded === 0) return '0';
 
             return rounded.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
                 maximumFractionDigits: maxDecimals,
                 useGrouping: true
             });
@@ -592,12 +335,12 @@
                 toOutput.textContent = '0';
             } else {
                 const result = convertValue(parsedVal, state.fromUnit, state.toUnit, state.category);
-                toOutput.textContent = formatNumber(result);
+                toOutput.textContent = formatNumber(result, state.category);
             }
 
-            // Unit Reference Formula (e.g., "1 lb = 0.453592 kg")
+            // Unit Reference Formula (e.g., "1 lb = 0.4536 kg")
             const unitRate = convertValue(1, state.fromUnit, state.toUnit, state.category);
-            formulaHint.textContent = `1 ${fromObj.symbol} = ${formatNumber(unitRate)} ${toObj.symbol}`;
+            formulaHint.textContent = `1 ${fromObj.symbol} = ${formatNumber(unitRate, state.category)} ${toObj.symbol}`;
 
             // Render "All Units" Quick-Reference List
             renderAllUnitsList(isNaN(parsedVal) ? 0 : parsedVal);
@@ -630,7 +373,7 @@
                     </div>
                     <div class="flex items-baseline gap-1.5 shrink-0">
                         <span class="text-sm font-bold ${isSelectedTarget ? 'text-ios-blue dark:text-ios-blueDark' : 'text-gray-900 dark:text-white'}">
-                            ${formatNumber(converted)}
+                            ${formatNumber(converted, state.category)}
                         </span>
                         <span class="text-xs font-medium text-ios-grayTextLight dark:text-ios-grayTextDark w-10 text-right">
                             ${unit.symbol}
@@ -710,9 +453,7 @@
 
         // Copy Result with iOS-compatible fallback and visual feedback
         copyBtn.addEventListener('click', () => {
-            const catData = CONVERSION_DATA[state.category];
-            const toObj = catData.units.find(u => u.id === state.toUnit);
-            const textToCopy = `${toOutput.textContent} ${toObj.symbol}`;
+            const textToCopy = toOutput.textContent.trim();
 
             const helper = document.getElementById('clipboardHelper');
             helper.value = textToCopy;
