@@ -55,14 +55,47 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 8px 2px 14px;
     }
 
     h1 {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       margin: 0;
       letter-spacing: -0.4px;
+      white-space: nowrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-group {
+      display: inline-flex;
+      background: var(--pill-bg);
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
     .theme-btn {
@@ -70,10 +103,11 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 14px;
+      padding: 6px 11px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .categories {
@@ -140,8 +174,8 @@
     }
 
     select {
-      flex: 0 0 44%;
-      font-size: 16px;
+      flex: 0 0 46%;
+      font-size: 15px;
       font-weight: 600;
       padding: 12px 10px;
       border-radius: 12px;
@@ -241,14 +275,21 @@
 <body>
   <div class="app">
     <header>
-      <h1>Unit Converter</h1>
-      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Dark</button>
+      <h1 id="appTitle">Unit Converter</h1>
+      <div class="header-controls">
+        <div class="lang-group" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ko">한국어</button>
+          <button type="button" class="lang-btn" data-lang="de">DE</button>
+        </div>
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Dark</button>
+      </div>
     </header>
 
     <div class="categories" id="categoryBar"></div>
 
     <div class="card">
-      <div class="field-label">From</div>
+      <div class="field-label" id="fromLabel">From</div>
       <div class="row">
         <input type="text" id="inputValue" inputmode="decimal" value="1" aria-label="Input value" />
         <select id="fromUnit" aria-label="From unit"></select>
@@ -258,7 +299,7 @@
         <button type="button" class="swap-btn" id="swapBtn">⇅ Swap Units</button>
       </div>
 
-      <div class="field-label">To</div>
+      <div class="field-label" id="toLabel">To</div>
       <div class="row">
         <div class="result-box" id="outputValue">0.4536</div>
         <select id="toUnit" aria-label="To unit"></select>
@@ -268,64 +309,260 @@
     </div>
 
     <div class="card">
-      <div class="all-title">All Units (Tap to Select)</div>
+      <div class="all-title" id="allTitle">All Units (Tap to Select)</div>
       <ul class="all-list" id="allUnitsList"></ul>
     </div>
   </div>
 
   <script>
+    const I18N = {
+      en: {
+        title: "Unit Converter",
+        dark: "Dark",
+        light: "Light",
+        from: "From",
+        to: "To",
+        swap: "⇅ Swap Units",
+        copy: "Copy Result",
+        copied: "Copied!",
+        copyFailed: "Copy Failed",
+        allUnits: "All Units (Tap to Select)",
+        categories: {
+          Weight: "Weight",
+          Length: "Length",
+          Area: "Area",
+          Speed: "Speed",
+          Temp: "Temp",
+          Volume: "Volume"
+        },
+        units: {
+          lb: "Pounds (lb)",
+          kg: "Kilograms (kg)",
+          oz: "Ounces (oz)",
+          g: "Grams (g)",
+          mg: "Milligrams (mg)",
+          ton_us: "US Tons (short)",
+          tonne: "Metric Tons (t)",
+          st: "Stone (st)",
+          in: "Inches (in)",
+          ft: "Feet (ft)",
+          yd: "Yards (yd)",
+          mi: "Miles (mi)",
+          mm: "Millimeters (mm)",
+          cm: "Centimeters (cm)",
+          m: "Meters (m)",
+          km: "Kilometers (km)",
+          sqft: "Square Feet (sq ft)",
+          sqm: "Square Meters (m²)",
+          sqin: "Square Inches (sq in)",
+          sqyd: "Square Yards (sq yd)",
+          acre: "Acres",
+          ha: "Hectares (ha)",
+          sqmi: "Square Miles (sq mi)",
+          sqkm: "Square Kilometers (km²)",
+          pyeong: "Pyeong (평)",
+          mph: "Miles/hour (mph)",
+          kmh: "Kilometers/hour (km/h)",
+          mps: "Meters/second (m/s)",
+          fps: "Feet/second (ft/s)",
+          kn: "Knots (kn)",
+          F: "Fahrenheit (°F)",
+          C: "Celsius (°C)",
+          K: "Kelvin (K)",
+          gal: "US Gallons (gal)",
+          qt: "US Quarts (qt)",
+          pt: "US Pints (pt)",
+          cup: "US Cups",
+          floz: "US Fluid Ounces (fl oz)",
+          tbsp: "Tablespoons (tbsp)",
+          tsp: "Teaspoons (tsp)",
+          L: "Liters (L)",
+          mL: "Milliliters (mL)"
+        }
+      },
+      ko: {
+        title: "단위 변환기",
+        dark: "다크",
+        light: "라이트",
+        from: "변환 전",
+        to: "변환 후",
+        swap: "⇅ 단위 바꾸기",
+        copy: "결과 복사",
+        copied: "복사됨!",
+        copyFailed: "복사 실패",
+        allUnits: "전체 단위 (탭하여 선택)",
+        categories: {
+          Weight: "무게",
+          Length: "길이",
+          Area: "넓이",
+          Speed: "속도",
+          Temp: "온도",
+          Volume: "부피"
+        },
+        units: {
+          lb: "파운드 (lb)",
+          kg: "킬로그램 (kg)",
+          oz: "온스 (oz)",
+          g: "그램 (g)",
+          mg: "밀리그램 (mg)",
+          ton_us: "미국 톤 (short ton)",
+          tonne: "미터톤 (t)",
+          st: "스톤 (st)",
+          in: "인치 (in)",
+          ft: "피트 (ft)",
+          yd: "야드 (yd)",
+          mi: "마일 (mi)",
+          mm: "밀리미터 (mm)",
+          cm: "센티미터 (cm)",
+          m: "미터 (m)",
+          km: "킬로미터 (km)",
+          sqft: "제곱피트 (sq ft)",
+          sqm: "제곱미터 (m²)",
+          sqin: "제곱인치 (sq in)",
+          sqyd: "제곱야드 (sq yd)",
+          acre: "에이커 (acre)",
+          ha: "헥타르 (ha)",
+          sqmi: "제곱마일 (sq mi)",
+          sqkm: "제곱킬로미터 (km²)",
+          pyeong: "평 (Pyeong)",
+          mph: "마일/시 (mph)",
+          kmh: "킬로미터/시 (km/h)",
+          mps: "미터/초 (m/s)",
+          fps: "피트/초 (ft/s)",
+          kn: "노트 (kn)",
+          F: "화씨 (°F)",
+          C: "섭씨 (°C)",
+          K: "켈빈 (K)",
+          gal: "미국 갤런 (gal)",
+          qt: "미국 쿼트 (qt)",
+          pt: "미국 파인트 (pt)",
+          cup: "미국 컵 (cup)",
+          floz: "액량 온스 (fl oz)",
+          tbsp: "테이블스푼 (tbsp)",
+          tsp: "티스푼 (tsp)",
+          L: "리터 (L)",
+          mL: "밀리리터 (mL)"
+        }
+      },
+      de: {
+        title: "Einheitenrechner",
+        dark: "Dunkel",
+        light: "Hell",
+        from: "Von",
+        to: "Nach",
+        swap: "⇅ Einheiten tauschen",
+        copy: "Ergebnis kopieren",
+        copied: "Kopiert!",
+        copyFailed: "Kopieren fehlgeschlagen",
+        allUnits: "Alle Einheiten (Antippen zum Wählen)",
+        categories: {
+          Weight: "Gewicht",
+          Length: "Länge",
+          Area: "Fläche",
+          Speed: "Geschw.",
+          Temp: "Temp.",
+          Volume: "Volumen"
+        },
+        units: {
+          lb: "Pfund (lb)",
+          kg: "Kilogramm (kg)",
+          oz: "Unzen (oz)",
+          g: "Gramm (g)",
+          mg: "Milligramm (mg)",
+          ton_us: "US-Tonnen (short)",
+          tonne: "Tonnen (t)",
+          st: "Stone (st)",
+          in: "Zoll (in)",
+          ft: "Fuß (ft)",
+          yd: "Yards (yd)",
+          mi: "Meilen (mi)",
+          mm: "Millimeter (mm)",
+          cm: "Zentimeter (cm)",
+          m: "Meter (m)",
+          km: "Kilometer (km)",
+          sqft: "Quadratfuß (sq ft)",
+          sqm: "Quadratmeter (m²)",
+          sqin: "Quadratzoll (sq in)",
+          sqyd: "Quadratyards (sq yd)",
+          acre: "Acres",
+          ha: "Hektar (ha)",
+          sqmi: "Quadratmeilen (sq mi)",
+          sqkm: "Quadratkilometer (km²)",
+          pyeong: "Pyeong (평)",
+          mph: "Meilen/Stunde (mph)",
+          kmh: "Kilometer/Stunde (km/h)",
+          mps: "Meter/Sekunde (m/s)",
+          fps: "Fuß/Sekunde (ft/s)",
+          kn: "Knoten (kn)",
+          F: "Fahrenheit (°F)",
+          C: "Celsius (°C)",
+          K: "Kelvin (K)",
+          gal: "US-Gallonen (gal)",
+          qt: "US-Quarts (qt)",
+          pt: "US-Pints (pt)",
+          cup: "US-Cups",
+          floz: "US-Flüssigunzen (fl oz)",
+          tbsp: "Esslöffel (tbsp)",
+          tsp: "Teelöffel (tsp)",
+          L: "Liter (L)",
+          mL: "Milliliter (mL)"
+        }
+      }
+    };
+
     const DATA = {
       Weight: {
         defaultFrom: "lb",
         defaultTo: "kg",
         units: {
-          lb: { label: "Pounds (lb)", factor: 0.45359237 },
-          kg: { label: "Kilograms (kg)", factor: 1 },
-          oz: { label: "Ounces (oz)", factor: 0.028349523125 },
-          g: { label: "Grams (g)", factor: 0.001 },
-          mg: { label: "Milligrams (mg)", factor: 0.000001 },
-          ton_us: { label: "US Tons (short)", factor: 907.18474 },
-          tonne: { label: "Metric Tons (t)", factor: 1000 },
-          st: { label: "Stone (st)", factor: 6.35029318 }
+          lb: { factor: 0.45359237 },
+          kg: { factor: 1 },
+          oz: { factor: 0.028349523125 },
+          g: { factor: 0.001 },
+          mg: { factor: 0.000001 },
+          ton_us: { factor: 907.18474 },
+          tonne: { factor: 1000 },
+          st: { factor: 6.35029318 }
         }
       },
       Length: {
         defaultFrom: "in",
         defaultTo: "cm",
         units: {
-          in: { label: "Inches (in)", factor: 0.0254 },
-          ft: { label: "Feet (ft)", factor: 0.3048 },
-          yd: { label: "Yards (yd)", factor: 0.9144 },
-          mi: { label: "Miles (mi)", factor: 1609.344 },
-          mm: { label: "Millimeters (mm)", factor: 0.001 },
-          cm: { label: "Centimeters (cm)", factor: 0.01 },
-          m: { label: "Meters (m)", factor: 1 },
-          km: { label: "Kilometers (km)", factor: 1000 }
+          in: { factor: 0.0254 },
+          ft: { factor: 0.3048 },
+          yd: { factor: 0.9144 },
+          mi: { factor: 1609.344 },
+          mm: { factor: 0.001 },
+          cm: { factor: 0.01 },
+          m: { factor: 1 },
+          km: { factor: 1000 }
         }
       },
       Area: {
         defaultFrom: "sqft",
         defaultTo: "sqm",
         units: {
-          sqft: { label: "Square Feet (sq ft)", factor: 0.09290304 },
-          sqm: { label: "Square Meters (m²)", factor: 1 },
-          sqin: { label: "Square Inches (sq in)", factor: 0.00064516 },
-          sqyd: { label: "Square Yards (sq yd)", factor: 0.83612736 },
-          acre: { label: "Acres", factor: 4046.8564224 },
-          ha: { label: "Hectares (ha)", factor: 10000 },
-          sqmi: { label: "Square Miles (sq mi)", factor: 2589988.110336 },
-          sqkm: { label: "Square Kilometers (km²)", factor: 1000000 }
+          sqft: { factor: 0.09290304 },
+          sqm: { factor: 1 },
+          sqin: { factor: 0.00064516 },
+          sqyd: { factor: 0.83612736 },
+          acre: { factor: 4046.8564224 },
+          ha: { factor: 10000 },
+          sqmi: { factor: 2589988.110336 },
+          sqkm: { factor: 1000000 },
+          pyeong: { factor: 400 / 121 }
         }
       },
       Speed: {
         defaultFrom: "mph",
         defaultTo: "kmh",
         units: {
-          mph: { label: "Miles/hour (mph)", factor: 0.44704 },
-          kmh: { label: "Kilometers/hour (km/h)", factor: 1 / 3.6 },
-          mps: { label: "Meters/second (m/s)", factor: 1 },
-          fps: { label: "Feet/second (ft/s)", factor: 0.3048 },
-          kn: { label: "Knots (kn)", factor: 1852 / 3600 }
+          mph: { factor: 0.44704 },
+          kmh: { factor: 1 / 3.6 },
+          mps: { factor: 1 },
+          fps: { factor: 0.3048 },
+          kn: { factor: 1852 / 3600 }
         }
       },
       Temp: {
@@ -333,30 +570,35 @@
         defaultTo: "C",
         isTemp: true,
         units: {
-          F: { label: "Fahrenheit (°F)" },
-          C: { label: "Celsius (°C)" },
-          K: { label: "Kelvin (K)" }
+          F: {},
+          C: {},
+          K: {}
         }
       },
       Volume: {
         defaultFrom: "gal",
         defaultTo: "L",
         units: {
-          gal: { label: "US Gallons (gal)", factor: 3.785411784 },
-          qt: { label: "US Quarts (qt)", factor: 0.946352946 },
-          pt: { label: "US Pints (pt)", factor: 0.473176473 },
-          cup: { label: "US Cups", factor: 0.2365882365 },
-          floz: { label: "US Fluid Ounces (fl oz)", factor: 0.0295735295625 },
-          tbsp: { label: "Tablespoons (tbsp)", factor: 0.01478676478125 },
-          tsp: { label: "Teaspoons (tsp)", factor: 0.00492892159375 },
-          L: { label: "Liters (L)", factor: 1 },
-          mL: { label: "Milliliters (mL)", factor: 0.001 }
+          gal: { factor: 3.785411784 },
+          qt: { factor: 0.946352946 },
+          pt: { factor: 0.473176473 },
+          cup: { factor: 0.2365882365 },
+          floz: { factor: 0.0295735295625 },
+          tbsp: { factor: 0.01478676478125 },
+          tsp: { factor: 0.00492892159375 },
+          L: { factor: 1 },
+          mL: { factor: 0.001 }
         }
       }
     };
 
     let currentCategory = "Weight";
+    let currentLang = "en";
 
+    const appTitle = document.getElementById("appTitle");
+    const fromLabel = document.getElementById("fromLabel");
+    const toLabel = document.getElementById("toLabel");
+    const allTitle = document.getElementById("allTitle");
     const categoryBar = document.getElementById("categoryBar");
     const inputValue = document.getElementById("inputValue");
     const fromUnit = document.getElementById("fromUnit");
@@ -366,6 +608,7 @@
     const swapBtn = document.getElementById("swapBtn");
     const copyBtn = document.getElementById("copyBtn");
     const themeToggle = document.getElementById("themeToggle");
+    const langButtons = document.querySelectorAll(".lang-btn");
 
     function initTheme() {
       const saved = localStorage.getItem("converter_theme");
@@ -376,13 +619,61 @@
 
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
-      themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+      const t = I18N[currentLang];
+      themeToggle.textContent = theme === "dark" ? t.light : t.dark;
       localStorage.setItem("converter_theme", theme);
     }
 
     themeToggle.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    function initLang() {
+      const saved = localStorage.getItem("converter_lang");
+      if (saved && I18N[saved]) {
+        currentLang = saved;
+      }
+      applyLang(currentLang, false);
+    }
+
+    function applyLang(lang, preserveUnits = true) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      localStorage.setItem("converter_lang", lang);
+      document.documentElement.lang = lang;
+
+      const t = I18N[lang];
+      appTitle.textContent = t.title;
+      document.title = t.title;
+      fromLabel.textContent = t.from;
+      toLabel.textContent = t.to;
+      swapBtn.textContent = t.swap;
+      copyBtn.textContent = t.copy;
+      allTitle.textContent = t.allUnits;
+
+      const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+      themeToggle.textContent = currentTheme === "dark" ? t.light : t.dark;
+
+      langButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === lang);
+      });
+
+      const prevFrom = fromUnit.value;
+      const prevTo = toUnit.value;
+      renderCategories();
+      populateUnits();
+      if (preserveUnits && prevFrom && prevTo) {
+        fromUnit.value = prevFrom;
+        toUnit.value = prevTo;
+      }
+      updateConversion();
+    }
+
+    langButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyLang(btn.dataset.lang, true);
+      });
     });
 
     function formatSmartNumber(num, isTemp) {
@@ -432,12 +723,13 @@
     }
 
     function renderCategories() {
+      const t = I18N[currentLang];
       categoryBar.innerHTML = "";
       Object.keys(DATA).forEach((catKey) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cat-btn" + (catKey === currentCategory ? " active" : "");
-        btn.textContent = catKey;
+        btn.textContent = t.categories[catKey] || catKey;
         btn.addEventListener("click", () => {
           currentCategory = catKey;
           renderCategories();
@@ -450,18 +742,21 @@
 
     function populateUnits() {
       const cat = DATA[currentCategory];
+      const t = I18N[currentLang];
       fromUnit.innerHTML = "";
       toUnit.innerHTML = "";
 
-      Object.entries(cat.units).forEach(([key, meta]) => {
+      Object.keys(cat.units).forEach((key) => {
+        const label = t.units[key] || key;
+
         const opt1 = document.createElement("option");
         opt1.value = key;
-        opt1.textContent = meta.label;
+        opt1.textContent = label;
         fromUnit.appendChild(opt1);
 
         const opt2 = document.createElement("option");
         opt2.value = key;
-        opt2.textContent = meta.label;
+        opt2.textContent = label;
         toUnit.appendChild(opt2);
       });
 
@@ -473,6 +768,7 @@
       const raw = inputValue.value.replace(/,/g, "").trim();
       const parsed = parseFloat(raw);
       const cat = DATA[currentCategory];
+      const t = I18N[currentLang];
 
       if (raw === "" || raw === "-" || raw === "." || Number.isNaN(parsed)) {
         outputValue.textContent = "—";
@@ -484,14 +780,14 @@
       outputValue.textContent = formatSmartNumber(converted, Boolean(cat.isTemp));
 
       allUnitsList.innerHTML = "";
-      Object.entries(cat.units).forEach(([unitKey, meta]) => {
+      Object.keys(cat.units).forEach((unitKey) => {
         const val = convertValue(parsed, fromUnit.value, unitKey, currentCategory);
         const li = document.createElement("li");
         li.className = "all-item";
 
         const nameSpan = document.createElement("span");
         nameSpan.className = "all-unit-name";
-        nameSpan.textContent = meta.label;
+        nameSpan.textContent = t.units[unitKey] || unitKey;
 
         const valSpan = document.createElement("span");
         valSpan.className = "all-unit-val";
@@ -525,25 +821,24 @@
 
     copyBtn.addEventListener("click", async () => {
       const text = outputValue.textContent;
+      const t = I18N[currentLang];
       if (!text || text === "—") return;
       try {
         await navigator.clipboard.writeText(text);
-        copyBtn.textContent = "Copied!";
+        copyBtn.textContent = t.copied;
         setTimeout(() => {
-          copyBtn.textContent = "Copy Result";
+          copyBtn.textContent = I18N[currentLang].copy;
         }, 1200);
       } catch {
-        copyBtn.textContent = "Copy Failed";
+        copyBtn.textContent = t.copyFailed;
         setTimeout(() => {
-          copyBtn.textContent = "Copy Result";
+          copyBtn.textContent = I18N[currentLang].copy;
         }, 1200);
       }
     });
 
     initTheme();
-    renderCategories();
-    populateUnits();
-    updateConversion();
+    initLang();
   </script>
 </body>
 </html>
