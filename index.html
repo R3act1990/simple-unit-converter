@@ -1,496 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <!-- Viewport configured for iPhone notch/Dynamic Island safe areas and preventing unwanted auto-zoom on input focus -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    
-    <!-- iOS PWA / Home Screen App Meta Tags -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Converter">
-    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-    
-    <title>Unit Converter</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', '"Inter"', 'sans-serif'],
-                    },
-                    colors: {
-                        ios: {
-                            bgLight: '#F2F2F7',
-                            cardLight: '#FFFFFF',
-                            bgDark: '#000000',
-                            cardDark: '#1C1C1E',
-                            cardDarkElevated: '#2C2C2E',
-                            blue: '#007AFF',
-                            blueDark: '#0A84FF',
-                            grayTextLight: '#8E8E93',
-                            grayTextDark: '#98989D',
-                            separatorLight: '#C6C6C8',
-                            separatorDark: '#38383A'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Converter" />
+  <title>Unit Converter</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --pill-bg: #e5e5ea;
+      --row-hover: #f9f9fb;
+    }
 
-    <style>
-        /* Native iOS feel enhancements */
-        html, body {
-            -webkit-tap-highlight-color: transparent;
-            -webkit-touch-callout: none;
-            overscroll-behavior-y: none;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
-        }
+    [data-theme="dark"] {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f7;
+      --muted: #98989f;
+      --border: #2c2c2e;
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --pill-bg: #2c2c2e;
+      --row-hover: #252528;
+    }
 
-        /* Safe Area Insets for iPhone X and newer */
-        .pt-safe {
-            padding-top: max(1rem, env(safe-area-inset-top));
-        }
-        .pb-safe {
-            padding-bottom: max(2rem, env(safe-area-inset-bottom));
-        }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* Hide scrollbars on horizontal pill bar while keeping scrollability */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 24px);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
 
-        /* Custom subtle styling for native select dropdowns */
-        select {
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-        }
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+    }
 
-        /* Tactile iOS press effect */
-        .ios-tap {
-            transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), opacity 0.12s ease;
-        }
-        .ios-tap:active {
-            transform: scale(0.97);
-            opacity: 0.8;
-        }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 2px 14px;
+    }
 
-        /* Swap button smooth rotation */
-        .swap-rotate {
-            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.4px;
+    }
 
-        /* Remove number input spinners */
-        input[type="text"]::-webkit-inner-spin-button,
-        input[type="text"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-    </style>
+    .theme-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-btn {
+      flex: 0 0 auto;
+      border: none;
+      background: var(--pill-bg);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      font-size: 26px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    select {
+      flex: 0 0 44%;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .swap-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .swap-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .result-box {
+      flex: 1;
+      min-width: 0;
+      font-size: 26px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .all-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .all-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .all-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 6px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      gap: 12px;
+    }
+
+    .all-item:last-child {
+      border-bottom: none;
+    }
+
+    .all-item:active {
+      background: var(--row-hover);
+    }
+
+    .all-unit-name {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .all-unit-val {
+      font-size: 16px;
+      font-weight: 600;
+      text-align: right;
+    }
+  </style>
 </head>
-<body class="bg-ios-bgLight dark:bg-ios-bgDark text-black dark:text-white min-h-screen transition-colors duration-200 selection:bg-ios-blue/20">
+<body>
+  <div class="app">
+    <header>
+      <h1>Unit Converter</h1>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Dark</button>
+    </header>
 
-    <!-- Main App Container -->
-    <div class="max-w-lg mx-auto min-h-screen flex flex-col pt-safe pb-safe">
-        
-        <!-- Sticky Top Header & Category Selector -->
-        <header class="sticky top-0 z-30 bg-ios-bgLight/85 dark:bg-ios-bgDark/85 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-colors">
-            <div class="px-4 pt-2 pb-2 flex items-center justify-between">
-                <h1 class="text-2xl font-bold tracking-tight">Convert</h1>
-                
-                <!-- Dark/Light Theme Toggle & Clear Button -->
-                <div class="flex items-center gap-2">
-                    <button id="clearBtn" title="Reset to 1" class="ios-tap px-3 py-1.5 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10 text-ios-blue dark:text-ios-blueDark">
-                        Reset
-                    </button>
-                    <button id="themeToggle" aria-label="Toggle Dark Mode" class="ios-tap p-2 rounded-full bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-200">
-                        <!-- Sun Icon (shown in dark mode) -->
-                        <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="5"></circle>
-                            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
-                        </svg>
-                        <!-- Moon Icon (shown in light mode) -->
-                        <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
-                        </svg>
-                    </button>
-                </div>
-            </div>
+    <div class="categories" id="categoryBar"></div>
 
-            <!-- Horizontally Scrollable iOS Category Pills -->
-            <nav id="categoryBar" class="flex overflow-x-auto no-scrollbar px-4 pb-3 gap-2 snap-x" aria-label="Unit Categories">
-                <!-- Pills injected via JavaScript -->
-            </nav>
-        </header>
+    <div class="card">
+      <div class="field-label">From</div>
+      <div class="row">
+        <input type="text" id="inputValue" inputmode="decimal" value="1" aria-label="Input value" />
+        <select id="fromUnit" aria-label="From unit"></select>
+      </div>
 
-        <!-- Main Content Area -->
-        <main class="flex-1 px-4 pt-4 space-y-5">
+      <div class="swap-wrap">
+        <button type="button" class="swap-btn" id="swapBtn">⇅ Swap Units</button>
+      </div>
 
-            <!-- Dismissible iOS "Add to Home Screen" Tip Banner -->
-            <div id="pwaBanner" class="relative bg-ios-cardLight dark:bg-ios-cardDark rounded-2xl p-3.5 shadow-sm border border-black/5 dark:border-white/5 flex items-start gap-3 transition-all">
-                <div class="w-9 h-9 rounded-xl bg-ios-blue/10 dark:bg-ios-blueDark/20 text-ios-blue dark:text-ios-blueDark flex items-center justify-center shrink-0 mt-0.5">
-                    <!-- iOS Share Icon -->
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                    </svg>
-                </div>
-                <div class="flex-1 pr-5">
-                    <p class="text-xs font-semibold text-gray-900 dark:text-white">Install on iPhone</p>
-                    <p class="text-[11px] leading-relaxed text-ios-grayTextLight dark:text-ios-grayTextDark mt-0.5">
-                        Tap <span class="font-medium text-gray-700 dark:text-gray-300">Share</span> in Safari, then choose <span class="font-medium text-gray-700 dark:text-gray-300">Add to Home Screen</span> to use offline like a native app.
-                    </p>
-                </div>
-                <button id="dismissBannerBtn" aria-label="Dismiss tip" class="ios-tap absolute top-2.5 right-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
-            </div>
+      <div class="field-label">To</div>
+      <div class="row">
+        <div class="result-box" id="outputValue">0.4536</div>
+        <select id="toUnit" aria-label="To unit"></select>
+      </div>
 
-            <!-- Primary Converter Card Stack -->
-            <section class="relative space-y-2">
-                
-                <!-- FROM CARD -->
-                <div class="bg-ios-cardLight dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-black/5 dark:border-white/5 transition-colors focus-within:ring-2 focus-within:ring-ios-blue dark:focus-within:ring-ios-blueDark">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-ios-grayTextLight dark:text-ios-grayTextDark">From</span>
-                        
-                        <!-- Unit Selector Dropdown -->
-                        <div class="relative inline-flex items-center">
-                            <select id="fromUnitSelect" aria-label="From Unit" class="ios-tap bg-ios-bgLight dark:bg-ios-cardDarkElevated text-sm font-semibold text-ios-blue dark:text-ios-blueDark rounded-xl pl-3 pr-8 py-1.5 cursor-pointer focus:outline-none">
-                            </select>
-                            <svg class="w-4 h-4 text-ios-blue dark:text-ios-blueDark absolute right-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <div class="flex items-baseline justify-between gap-2">
-                        <!-- Numeric Input optimized for iPhone decimal keypad -->
-                        <input 
-                            id="fromInput" 
-                            type="text" 
-                            inputmode="decimal" 
-                            autocomplete="off"
-                            autocorrect="off"
-                            spellcheck="false"
-                            value="1" 
-                            placeholder="0"
-                            aria-label="Value to convert"
-                            class="w-full bg-transparent text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white focus:outline-none placeholder-gray-300 dark:placeholder-gray-700"
-                        >
-                        <span id="fromSymbolBadge" class="text-base font-medium text-ios-grayTextLight dark:text-ios-grayTextDark shrink-0">lb</span>
-                    </div>
-                </div>
-
-                <!-- FLOATING SWAP BUTTON -->
-                <div class="relative h-2 flex items-center justify-center z-10">
-                    <button id="swapBtn" aria-label="Swap units" class="ios-tap w-11 h-11 rounded-full bg-ios-blue dark:bg-ios-blueDark text-white shadow-md shadow-ios-blue/25 flex items-center justify-center border-4 border-ios-bgLight dark:border-ios-bgDark">
-                        <svg id="swapIcon" class="w-5 h-5 swap-rotate" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- TO CARD -->
-                <div class="bg-ios-cardLight dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-black/5 dark:border-white/5 transition-colors">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-ios-grayTextLight dark:text-ios-grayTextDark">To</span>
-                        
-                        <!-- Target Unit Selector Dropdown -->
-                        <div class="relative inline-flex items-center">
-                            <select id="toUnitSelect" aria-label="To Unit" class="ios-tap bg-ios-bgLight dark:bg-ios-cardDarkElevated text-sm font-semibold text-ios-blue dark:text-ios-blueDark rounded-xl pl-3 pr-8 py-1.5 cursor-pointer focus:outline-none">
-                            </select>
-                            <svg class="w-4 h-4 text-ios-blue dark:text-ios-blueDark absolute right-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <div class="flex items-baseline justify-between gap-2 my-1">
-                        <div id="toOutput" class="w-full text-3xl sm:text-4xl font-bold tracking-tight text-ios-blue dark:text-ios-blueDark truncate select-all">
-                            0.4536
-                        </div>
-                        <span id="toSymbolBadge" class="text-base font-medium text-ios-grayTextLight dark:text-ios-grayTextDark shrink-0">kg</span>
-                    </div>
-
-                    <!-- Bottom Formula & Copy Action Bar -->
-                    <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
-                        <span id="formulaHint" class="text-xs text-ios-grayTextLight dark:text-ios-grayTextDark truncate">
-                            1 lb = 0.4536 kg
-                        </span>
-
-                        <button id="copyBtn" class="ios-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ios-blue/10 dark:bg-ios-blueDark/15 text-ios-blue dark:text-ios-blueDark text-xs font-semibold shrink-0 transition-colors">
-                            <svg id="copyIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
-                            </svg>
-                            <svg id="checkIcon" class="w-3.5 h-3.5 hidden text-green-600 dark:text-green-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span id="copyText">Copy Result</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ALL UNITS QUICK REFERENCE LIST -->
-            <section class="pt-1">
-                <div class="flex items-center justify-between px-1 mb-2">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-ios-grayTextLight dark:text-ios-grayTextDark">
-                        All <span id="categoryTitleRef">Weight</span> Units
-                    </h2>
-                    <span class="text-[11px] text-ios-grayTextLight dark:text-ios-grayTextDark">Tap to select</span>
-                </div>
-
-                <!-- iOS Grouped Inset List -->
-                <div id="allUnitsList" class="bg-ios-cardLight dark:bg-ios-cardDark rounded-2xl shadow-sm border border-black/5 dark:border-white/5 divide-y divide-black/5 dark:divide-white/10 overflow-hidden">
-                    <!-- Rows populated dynamically -->
-                </div>
-            </section>
-
-        </main>
+      <button type="button" class="copy-btn" id="copyBtn">Copy Result</button>
     </div>
 
-    <!-- Hidden textarea fallback for reliable iOS clipboard copy -->
-    <textarea id="clipboardHelper" class="fixed -top-96 left-0 opacity-0 pointer-events-none" readonly></textarea>
+    <div class="card">
+      <div class="all-title">All Units (Tap to Select)</div>
+      <ul class="all-list" id="allUnitsList"></ul>
+    </div>
+  </div>
 
-    <script>
-        /**
-         * Smart Number Formatting for Readable iOS Display
-         * - Keeps full floating-point math unrounded under the hood
-         * - Default: up to 4 decimal places with trailing zeros trimmed (e.g., 1 lb -> 0.4536 kg)
-         * - Temperature: up to 2 decimal places with trailing zeros trimmed (e.g., 100°F -> 37.78°C)
-         * - Tiny non-zero values (< 0.0001): 4 significant figures (or compact scientific notation < 1e-6)
-         *   so small conversions never round to a misleading 0
-         */
-        function formatNumber(num, categoryKey = state.category) {
-            if (isNaN(num) || !isFinite(num)) return '—';
-            if (num === 0 || Object.is(num, -0)) return '0';
-
-            const abs = Math.abs(num);
-
-            // Extreme values: compact scientific notation with 4 significant figures
-            if (abs >= 1e12 || abs < 1e-6) {
-                return Number(num.toPrecision(4))
-                    .toExponential(3)
-                    .replace(/(\.\d*?[1-9])0+e/, '$1e')
-                    .replace(/\.0+e/, 'e');
-            }
-
-            // Tiny non-zero results (< 0.0001): preserve 4 significant figures so values don't display as 0
-            if (abs < 0.0001) {
-                const sigRounded = Number(num.toPrecision(4));
-                return sigRounded.toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 10,
-                    useGrouping: false
-                });
-            }
-
-            // Standard precision: 2 decimal places for Temperature, 4 decimal places for all other units
-            const maxDecimals = categoryKey === 'temp' ? 2 : 4;
-            const factor = Math.pow(10, maxDecimals);
-            const rounded = Math.round((num + Number.EPSILON) * factor) / factor;
-
-            if (rounded === 0) return '0';
-
-            return rounded.toLocaleString('en-US', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: maxDecimals,
-                useGrouping: true
-            });
+  <script>
+    const DATA = {
+      Weight: {
+        defaultFrom: "lb",
+        defaultTo: "kg",
+        units: {
+          lb: { label: "Pounds (lb)", factor: 0.45359237 },
+          kg: { label: "Kilograms (kg)", factor: 1 },
+          oz: { label: "Ounces (oz)", factor: 0.028349523125 },
+          g: { label: "Grams (g)", factor: 0.001 },
+          mg: { label: "Milligrams (mg)", factor: 0.000001 },
+          ton_us: { label: "US Tons (short)", factor: 907.18474 },
+          tonne: { label: "Metric Tons (t)", factor: 1000 },
+          st: { label: "Stone (st)", factor: 6.35029318 }
         }
-
-        /**
-         * Update UI: Main Output, Unit Badges, Formula Hint, and All-Units List
-         */
-        function updateConversion() {
-            const catData = CONVERSION_DATA[state.category];
-            const fromObj = catData.units.find(u => u.id === state.fromUnit);
-            const toObj = catData.units.find(u => u.id === state.toUnit);
-
-            fromSymbolBadge.textContent = fromObj.symbol;
-            toSymbolBadge.textContent = toObj.symbol;
-
-            // Sanitize input string (allow negative sign for temperature and decimal point)
-            const rawStr = state.inputValue.trim();
-            const parsedVal = rawStr === '' || rawStr === '-' || rawStr === '.' || rawStr === '-.' 
-                ? NaN 
-                : parseFloat(rawStr.replace(/,/g, ''));
-
-            // Main Converted Value
-            if (isNaN(parsedVal)) {
-                toOutput.textContent = '0';
-            } else {
-                const result = convertValue(parsedVal, state.fromUnit, state.toUnit, state.category);
-                toOutput.textContent = formatNumber(result, state.category);
-            }
-
-            // Unit Reference Formula (e.g., "1 lb = 0.4536 kg")
-            const unitRate = convertValue(1, state.fromUnit, state.toUnit, state.category);
-            formulaHint.textContent = `1 ${fromObj.symbol} = ${formatNumber(unitRate, state.category)} ${toObj.symbol}`;
-
-            // Render "All Units" Quick-Reference List
-            renderAllUnitsList(isNaN(parsedVal) ? 0 : parsedVal);
+      },
+      Length: {
+        defaultFrom: "in",
+        defaultTo: "cm",
+        units: {
+          in: { label: "Inches (in)", factor: 0.0254 },
+          ft: { label: "Feet (ft)", factor: 0.3048 },
+          yd: { label: "Yards (yd)", factor: 0.9144 },
+          mi: { label: "Miles (mi)", factor: 1609.344 },
+          mm: { label: "Millimeters (mm)", factor: 0.001 },
+          cm: { label: "Centimeters (cm)", factor: 0.01 },
+          m: { label: "Meters (m)", factor: 1 },
+          km: { label: "Kilometers (km)", factor: 1000 }
         }
-
-        /**
-         * Render every unit in the active category converted simultaneously
-         */
-        function renderAllUnitsList(numericVal) {
-            const units = CONVERSION_DATA[state.category].units;
-            allUnitsList.innerHTML = '';
-
-            units.forEach(unit => {
-                const isSelectedTarget = unit.id === state.toUnit;
-                const isSource = unit.id === state.fromUnit;
-                const converted = convertValue(numericVal, state.fromUnit, unit.id, state.category);
-
-                const row = document.createElement('button');
-                row.type = 'button';
-                row.className = `ios-tap w-full px-4 py-3 flex items-center justify-between text-left transition-colors ${
-                    isSelectedTarget 
-                        ? 'bg-ios-blue/8 dark:bg-ios-blueDark/15' 
-                        : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
-                }`;
-
-                row.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0 pr-3">
-                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">${unit.name}</span>
-                        ${isSource ? '<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-ios-grayTextLight dark:text-ios-grayTextDark">From</span>' : ''}
-                    </div>
-                    <div class="flex items-baseline gap-1.5 shrink-0">
-                        <span class="text-sm font-bold ${isSelectedTarget ? 'text-ios-blue dark:text-ios-blueDark' : 'text-gray-900 dark:text-white'}">
-                            ${formatNumber(converted, state.category)}
-                        </span>
-                        <span class="text-xs font-medium text-ios-grayTextLight dark:text-ios-grayTextDark w-10 text-right">
-                            ${unit.symbol}
-                        </span>
-                    </div>
-                `;
-
-                // Tapping any row sets it as the active "To" unit
-                row.addEventListener('click', () => {
-                    state.toUnit = unit.id;
-                    toUnitSelect.value = unit.id;
-                    updateConversion();
-                });
-
-                allUnitsList.appendChild(row);
-            });
+      },
+      Area: {
+        defaultFrom: "sqft",
+        defaultTo: "sqm",
+        units: {
+          sqft: { label: "Square Feet (sq ft)", factor: 0.09290304 },
+          sqm: { label: "Square Meters (m²)", factor: 1 },
+          sqin: { label: "Square Inches (sq in)", factor: 0.00064516 },
+          sqyd: { label: "Square Yards (sq yd)", factor: 0.83612736 },
+          acre: { label: "Acres", factor: 4046.8564224 },
+          ha: { label: "Hectares (ha)", factor: 10000 },
+          sqmi: { label: "Square Miles (sq mi)", factor: 2589988.110336 },
+          sqkm: { label: "Square Kilometers (km²)", factor: 1000000 }
         }
+      },
+      Speed: {
+        defaultFrom: "mph",
+        defaultTo: "kmh",
+        units: {
+          mph: { label: "Miles/hour (mph)", factor: 0.44704 },
+          kmh: { label: "Kilometers/hour (km/h)", factor: 1 / 3.6 },
+          mps: { label: "Meters/second (m/s)", factor: 1 },
+          fps: { label: "Feet/second (ft/s)", factor: 0.3048 },
+          kn: { label: "Knots (kn)", factor: 1852 / 3600 }
+        }
+      },
+      Temp: {
+        defaultFrom: "F",
+        defaultTo: "C",
+        isTemp: true,
+        units: {
+          F: { label: "Fahrenheit (°F)" },
+          C: { label: "Celsius (°C)" },
+          K: { label: "Kelvin (K)" }
+        }
+      },
+      Volume: {
+        defaultFrom: "gal",
+        defaultTo: "L",
+        units: {
+          gal: { label: "US Gallons (gal)", factor: 3.785411784 },
+          qt: { label: "US Quarts (qt)", factor: 0.946352946 },
+          pt: { label: "US Pints (pt)", factor: 0.473176473 },
+          cup: { label: "US Cups", factor: 0.2365882365 },
+          floz: { label: "US Fluid Ounces (fl oz)", factor: 0.0295735295625 },
+          tbsp: { label: "Tablespoons (tbsp)", factor: 0.01478676478125 },
+          tsp: { label: "Teaspoons (tsp)", factor: 0.00492892159375 },
+          L: { label: "Liters (L)", factor: 1 },
+          mL: { label: "Milliliters (mL)", factor: 0.001 }
+        }
+      }
+    };
 
-        /**
-         * Event Listeners
-         */
-        fromInput.addEventListener('input', (e) => {
-            // Allow digits, a single decimal point, and a leading minus sign (for negative temperatures)
-            let val = e.target.value;
-            // Replace comma decimal separator (common on some international iOS keypads) with period
-            val = val.replace(/,/g, '.');
-            // Strip invalid characters
-            val = val.replace(/[^0-9.-]/g, '');
-            // Ensure minus sign only appears at the start
-            val = val.replace(/(?!^)-/g, '');
-            // Ensure only one decimal point
-            const parts = val.split('.');
-            if (parts.length > 2) {
-                val = parts[0] + '.' + parts.slice(1).join('');
-            }
-            
-            e.target.value = val;
-            state.inputValue = val;
-            updateConversion();
+    let currentCategory = "Weight";
+
+    const categoryBar = document.getElementById("categoryBar");
+    const inputValue = document.getElementById("inputValue");
+    const fromUnit = document.getElementById("fromUnit");
+    const toUnit = document.getElementById("toUnit");
+    const outputValue = document.getElementById("outputValue");
+    const allUnitsList = document.getElementById("allUnitsList");
+    const swapBtn = document.getElementById("swapBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const themeToggle = document.getElementById("themeToggle");
+
+    function initTheme() {
+      const saved = localStorage.getItem("converter_theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const theme = saved || (prefersDark ? "dark" : "light");
+      applyTheme(theme);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+      localStorage.setItem("converter_theme", theme);
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    function formatSmartNumber(num, isTemp) {
+      if (!Number.isFinite(num)) return "—";
+      if (Math.abs(num) < 1e-12) return "0";
+
+      const abs = Math.abs(num);
+
+      if (isTemp) {
+        return Number(num.toFixed(2)).toString();
+      }
+
+      if (abs >= 1e9) {
+        return num.toExponential(4).replace(/\.?0+e/, "e");
+      }
+
+      if (abs >= 0.0001) {
+        const rounded = Number(num.toFixed(4));
+        return rounded.toLocaleString("en-US", {
+          maximumFractionDigits: 4,
+          useGrouping: true
+        });
+      }
+
+      if (abs >= 1e-6) {
+        return Number(num.toPrecision(4)).toString();
+      }
+
+      return num.toExponential(3).replace(/\.?0+e/, "e");
+    }
+
+    function convertValue(val, fromKey, toKey, categoryKey) {
+      const cat = DATA[categoryKey];
+      if (cat.isTemp) {
+        let celsius;
+        if (fromKey === "C") celsius = val;
+        else if (fromKey === "F") celsius = (val - 32) * (5 / 9);
+        else celsius = val - 273.15;
+
+        if (toKey === "C") return celsius;
+        if (toKey === "F") return celsius * (9 / 5) + 32;
+        return celsius + 273.15;
+      }
+
+      const base = val * cat.units[fromKey].factor;
+      return base / cat.units[toKey].factor;
+    }
+
+    function renderCategories() {
+      categoryBar.innerHTML = "";
+      Object.keys(DATA).forEach((catKey) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn" + (catKey === currentCategory ? " active" : "");
+        btn.textContent = catKey;
+        btn.addEventListener("click", () => {
+          currentCategory = catKey;
+          renderCategories();
+          populateUnits();
+          updateConversion();
+        });
+        categoryBar.appendChild(btn);
+      });
+    }
+
+    function populateUnits() {
+      const cat = DATA[currentCategory];
+      fromUnit.innerHTML = "";
+      toUnit.innerHTML = "";
+
+      Object.entries(cat.units).forEach(([key, meta]) => {
+        const opt1 = document.createElement("option");
+        opt1.value = key;
+        opt1.textContent = meta.label;
+        fromUnit.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = key;
+        opt2.textContent = meta.label;
+        toUnit.appendChild(opt2);
+      });
+
+      fromUnit.value = cat.defaultFrom;
+      toUnit.value = cat.defaultTo;
+    }
+
+    function updateConversion() {
+      const raw = inputValue.value.replace(/,/g, "").trim();
+      const parsed = parseFloat(raw);
+      const cat = DATA[currentCategory];
+
+      if (raw === "" || raw === "-" || raw === "." || Number.isNaN(parsed)) {
+        outputValue.textContent = "—";
+        allUnitsList.innerHTML = "";
+        return;
+      }
+
+      const converted = convertValue(parsed, fromUnit.value, toUnit.value, currentCategory);
+      outputValue.textContent = formatSmartNumber(converted, Boolean(cat.isTemp));
+
+      allUnitsList.innerHTML = "";
+      Object.entries(cat.units).forEach(([unitKey, meta]) => {
+        const val = convertValue(parsed, fromUnit.value, unitKey, currentCategory);
+        const li = document.createElement("li");
+        li.className = "all-item";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "all-unit-name";
+        nameSpan.textContent = meta.label;
+
+        const valSpan = document.createElement("span");
+        valSpan.className = "all-unit-val";
+        valSpan.textContent = formatSmartNumber(val, Boolean(cat.isTemp));
+
+        li.appendChild(nameSpan);
+        li.appendChild(valSpan);
+        li.addEventListener("click", () => {
+          toUnit.value = unitKey;
+          updateConversion();
         });
 
-        // Select all text on focus for rapid iPhone re-entry
-        fromInput.addEventListener('focus', () => {
-            setTimeout(() => fromInput.select(), 10);
-        });
+        allUnitsList.appendChild(li);
+      });
+    }
 
-        fromUnitSelect.addEventListener('change', (e) => {
-            state.fromUnit = e.target.value;
-            updateConversion();
-        });
+    inputValue.addEventListener("focus", () => {
+      inputValue.select();
+    });
 
-        toUnitSelect.addEventListener('change', (e) => {
-            state.toUnit = e.target.value;
-            updateConversion();
-        });
+    inputValue.addEventListener("input", updateConversion);
+    fromUnit.addEventListener("change", updateConversion);
+    toUnit.addEventListener("change", updateConversion);
 
-        // Swap From and To units with smooth rotation animation
-        swapBtn.addEventListener('click', () => {
-            state.swapRotation += 180;
-            swapIcon.style.transform = `rotate(${state.swapRotation}deg)`;
+    swapBtn.addEventListener("click", () => {
+      const temp = fromUnit.value;
+      fromUnit.value = toUnit.value;
+      toUnit.value = temp;
+      updateConversion();
+    });
 
-            const temp = state.fromUnit;
-            state.fromUnit = state.toUnit;
-            state.toUnit = temp;
+    copyBtn.addEventListener("click", async () => {
+      const text = outputValue.textContent;
+      if (!text || text === "—") return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Result";
+        }, 1200);
+      } catch {
+        copyBtn.textContent = "Copy Failed";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Result";
+        }, 1200);
+      }
+    });
 
-            fromUnitSelect.value = state.fromUnit;
-            toUnitSelect.value = state.toUnit;
-            updateConversion();
-        });
-
-        // Reset button
-        clearBtn.addEventListener('click', () => {
-            state.inputValue = '1';
-            fromInput.value = '1';
-            updateConversion();
-        });
-
-        // Copy Result with iOS-compatible fallback and visual feedback
-        copyBtn.addEventListener('click', () => {
-            const textToCopy = toOutput.textContent.trim();
-
-            const helper = document.getElementById('clipboardHelper');
-            helper.value = textToCopy;
-            helper.select();
-            helper.setSelectionRange(0, 99999);
-
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (err) {
-                copied = false;
-            }
-
-            if (!copied && navigator.clipboard) {
-                navigator.clipboard.writeText(textToCopy).catch(() => {});
-            }
-
-            // Visual confirmation state
-            copyIcon.classList.add('hidden');
-            checkIcon.classList.remove('hidden');
-            copyText.textContent = 'Copied!';
-            copyBtn.classList.add('bg-green-500/15', 'text-green-600', 'dark:text-green-400');
-            copyBtn.classList.remove('bg-ios-blue/10', 'dark:bg-ios-blueDark/15', 'text-ios-blue', 'dark:text-ios-blueDark');
-
-            setTimeout(() => {
-                copyIcon.classList.remove('hidden');
-                checkIcon.classList.add('hidden');
-                copyText.textContent = 'Copy Result';
-                copyBtn.classList.remove('bg-green-500/15', 'text-green-600', 'dark:text-green-400');
-                copyBtn.classList.add('bg-ios-blue/10', 'dark:bg-ios-blueDark/15', 'text-ios-blue', 'dark:text-ios-blueDark');
-            }, 1600);
-        });
-
-        // Initialize App
-        initTheme();
-        initPwaBanner();
-        selectCategory('weight');
-    </script>
+    initTheme();
+    renderCategories();
+    populateUnits();
+    updateConversion();
+  </script>
 </body>
 </html>
